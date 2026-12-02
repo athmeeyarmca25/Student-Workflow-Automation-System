@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student Workflow Automation</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark">S</div><div><strong>StudentFlow</strong><small>Workflow Automation</small></div></div>
+    <nav><a class="active" href="/">▦ &nbsp; Dashboard</a><a href="#tasks">✓ &nbsp; My Tasks</a><a href="#upload">⇧ &nbsp; Upload Notice</a></nav>
+    <div class="sidebar-bottom"><div class="mini-avatar">SF</div><div><strong>Student Workspace</strong><small>Academic planner</small></div></div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><div><p class="eyebrow">STUDENT WORKSPACE</p><h1>Dashboard</h1><p class="sub">Your academic workflow, organized automatically.</p></div><div class="today">{{ today if today else 'Academic planner' }}</div></header>
+    {% for category, message in get_flashed_messages(with_categories=true) %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}
+    <section class="stats">
+      <div class="stat-card"><span class="stat-label">Total tasks</span><strong>{{ total }}</strong><span class="stat-note">All tracked activities</span></div>
+      <div class="stat-card"><span class="stat-label">Pending</span><strong>{{ pending }}</strong><span class="stat-note">Still need attention</span></div>
+      <div class="stat-card warning"><span class="stat-label">Overdue</span><strong>{{ overdue }}</strong><span class="stat-note">Past deadline</span></div>
+      <div class="stat-card green"><span class="stat-label">Completed</span><strong>{{ completed }}</strong><span class="stat-note">Finished tasks</span></div>
+    </section>
+    <section class="content-grid">
+      <div class="panel tasks-panel" id="tasks"><div class="panel-head"><div><h2>My Tasks</h2><p>Prioritized academic activities</p></div><span class="count-pill">{{ total }} tasks</span></div>
+        {% if tasks %}<div class="task-list">
+          {% for task in tasks %}<div class="task-row {% if task.status == 'Completed' %}done{% endif %}"><form action="/toggle/{{ task.id }}" method="post"><button class="check" title="Toggle completion">{% if task.status == 'Completed' %}✓{% endif %}</button></form><div class="task-main"><strong>{{ task.title }}</strong><span>{{ task.subject }}{% if task.task_type %} · {{ task.task_type }}{% endif %}{% if task.deadline %} · Due {{ task.deadline }}{% endif %}</span></div><span class="priority {{ task.priority|lower }}">{{ task.priority }}</span><form action="/delete/{{ task.id }}" method="post"><button class="delete" title="Delete task">×</button></form></div>{% endfor %}
+        </div>{% else %}<div class="empty"><div class="empty-icon">✓</div><h3>No tasks yet</h3><p>Upload a college notice or add a task manually to get started.</p></div>{% endif %}
+      </div>
+      <div class="panel upload-panel" id="upload"><div class="panel-head"><div><h2>Upload a Notice</h2><p>Turn academic notices into tasks</p></div></div><form action="/upload" method="post" enctype="multipart/form-data" class="upload-form"><label class="dropzone"><span class="upload-icon">⇧</span><strong>Choose a PDF notice</strong><span>Assignments, announcements, deadlines</span><input type="file" name="notice" accept="application/pdf" required></label><button class="primary" type="submit">Analyze Notice →</button></form><div class="workflow"><div class="workflow-step"><span>01</span><div><strong>Extract</strong><small>Read PDF content</small></div></div><div class="workflow-step"><span>02</span><div><strong>Understand</strong><small>Identify academic tasks</small></div></div><div class="workflow-step"><span>03</span><div><strong>Automate</strong><small>Create organized tasks</small></div></div></div></div>
+    </section>
+    <section class="panel manual-panel"><div class="panel-head"><div><h2>Quick Add Task</h2><p>Add a task manually for testing the dashboard.</p></div></div><form action="/add-task" method="post" class="quick-form"><input name="title" placeholder="Task title" required><input name="subject" placeholder="Subject"><input name="deadline" type="date"><input name="instructions" placeholder="Instructions (optional)"><button class="primary" type="submit">Add Task</button></form></section>
+    <footer>StudentFlow · AI-Powered Student Workflow Automation System <span>Prototype v0.4</span></footer>
+  </main>
+</div>
+</body></html>

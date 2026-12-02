@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review Notice · StudentFlow v0.5</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="review-shell">
+  <a href="{{ url_for('dashboard') }}" class="back">← Back to Dashboard</a>
+  <header>
+    <p class="eyebrow">NOTICE ANALYSIS · v0.6 MULTI-AGENT REVIEW &amp; CONFIRM</p>
+    <h1>Review extracted tasks</h1>
+    <p class="sub">We analyzed <strong>{{ filename }}</strong>. Verify the extracted details, edit any mistakes, and choose which tasks to add.</p>
+  </header>
+  <div class="analysis-banner"><strong>Review before saving:</strong> Nothing is added to your dashboard until you confirm below.
+  {% if agent_mode %}<br><strong>AI pipeline active:</strong> Notice Understanding Agent → Task Extraction Agent → Verification &amp; Prioritization Agent.{% else %}<br><strong>Fallback mode:</strong> Rule-based extraction is active because AI is unavailable or not configured.{% endif %}</div>
+  {% if agent_mode and agent_results %}<div class="panel"><div class="panel-head"><div><h2>Agent 1 · Notice Understanding</h2><p>AI summary of the notice context</p></div></div><p><strong>Notice type:</strong> {{ agent_results.understanding.notice_type or 'Not identified' }}</p><p><strong>Target audience:</strong> {{ agent_results.understanding.target_audience|join(', ') if agent_results.understanding.target_audience is iterable and agent_results.understanding.target_audience is not string else agent_results.understanding.target_audience or 'Not identified' }}</p><p>{{ agent_results.understanding.summary or '' }}</p></div>{% endif %}
+  <div class="panel">
+    <div class="panel-head"><div><h2>Detected task candidates</h2><p>{{ candidates|length }} candidate(s) · Review and select the tasks to create</p></div><span class="count-pill">Confirmation required</span></div>
+    {% if candidates %}
+    <div class="selection-toolbar">
+      <button type="button" class="secondary" id="select-all">Select all</button>
+      <button type="button" class="secondary" id="deselect-all">Deselect all</button>
+      <span id="selected-count" class="selection-count">{{ candidates|length }} selected</span>
+    </div>
+    <form action="{{ url_for('confirm_tasks') }}" method="post" class="candidate-form" id="candidate-form">
+      <input type="hidden" name="source_filename" value="{{ source_filename }}">
+      {% for task in candidates %}
+      <article class="candidate-card">
+        <div class="candidate-top">
+          <label class="candidate-select"><input class="task-select" type="checkbox" name="selected" value="{{ loop.index0 }}" checked><span>Add this task</span></label>
+          <span class="confidence {{ task.confidence|lower }}">{{ task.confidence }} confidence</span>{% if agent_mode %}<span class="count-pill">{{ "Verified" if task.verified else "Needs review" }}</span>{% endif %}
+        </div>
+        <div class="candidate-fields">
+          <label>Task title<input name="title" value="{{ task.title }}" required maxlength="120"></label>
+          <label>Subject / course<input name="subject" value="{{ task.subject }}" maxlength="80"></label>
+          <label>Deadline<input name="deadline" type="date" value="{{ task.deadline }}"></label>
+          <label>Task type
+            <select name="task_type">
+              {% for option in ['Assignment','Presentation','Quiz','Exam / Test','Lab / Practical','Project / Demo','Review','Report','Event','Academic task'] %}
+              <option value="{{ option }}" {% if task.type == option %}selected{% endif %}>{{ option }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>Detection evidence<input value="{{ task.confidence }} · heuristic {{ task.confidence_score }}/4" readonly></label>
+          <label class="full">Source details<textarea name="instructions">{{ task.instructions }}</textarea></label>{% if agent_mode %}<div class="full"><strong>Agent verification:</strong> {{ task.verification_reason }}{% if task.agent_issues %}<ul>{% for issue in task.agent_issues %}<li>{{ issue }}</li>{% endfor %}</ul>{% endif %}<strong>Recommended priority:</strong> {{ task.priority }}</div>{% endif %}
+        </div>
+      </article>
+      {% endfor %}
+      <div class="review-actions"><button class="primary" type="submit">Confirm selected tasks →</button><a class="secondary-link" href="{{ url_for('dashboard') }}">Cancel and return</a></div>
+    </form>
+    {% else %}
+      <div class="empty"><div class="empty-icon">?</div><h3>No task candidates detected</h3><p>We couldn't identify task-like statements in this notice. No tasks have been created. Add tasks manually from the dashboard or try another notice.</p></div>
+    {% endif %}
+  </div>
+  <div class="panel"><div class="panel-head"><div><h2>Extracted PDF text</h2><p>Original text for reference when verifying the candidates</p></div></div><pre class="extracted">{{ extracted_text }}</pre></div>
+</div>
+<script>
+(function(){
+  const boxes = Array.from(document.querySelectorAll('.task-select'));
+  const count = document.getElementById('selected-count');
+  function update(){ if(count) count.textContent = boxes.filter(b=>b.checked).length + ' of ' + boxes.length + ' selected'; }
+  document.getElementById('select-all')?.addEventListener('click',()=>{boxes.forEach(b=>b.checked=true);update();});
+  document.getElementById('deselect-all')?.addEventListener('click',()=>{boxes.forEach(b=>b.checked=false);update();});
+  boxes.forEach(b=>b.addEventListener('change',update)); update();
+})();
+</script>
+</body></html>
